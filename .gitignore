@@ -4,3 +4,4 @@ santatree
 node_modules/
 .env*
 .vercel/
+test-photo.jpg
