@@ -1,0 +1,6 @@
+data/
+santatree
+*.zip
+node_modules/
+.env*
+.vercel/

@@ -1,0 +1,1 @@
+{"dependencies":{"@upstash/redis":"^1.41.1","@vercel/blob":"^2.9.0","busboy":"^1.6.0"},"description":"一起装点一棵圣诞树 — Santatree clone (Vercel + self-hosted Go)","engines":{"node":">=20"},"name":"santatree","private":true,"scripts":{"test":"node --test test/*.test.mjs"},"type":"module","version":"1.0.0"}

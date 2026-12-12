@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>一起装点一棵圣诞树 🎄</title>
+<meta name="description" content="种下你的圣诞树，分享给朋友们，他们会把照片和悄悄话挂在你的树上">
+<meta name="theme-color" content="#071224">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    background: radial-gradient(120% 90% at 50% 0%, #12294d 0%, #0a1a33 45%, #050f1f 100%);
+    color: #f3ecd9; overflow-x: hidden; min-height: 100dvh;
+  }
+  #bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  .wrap { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 28px 20px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; min-height: 100dvh; }
+  .kicker { letter-spacing: .35em; font-size: 12px; color: #d9c48a; text-indent: .35em; }
+  h1 { font-size: clamp(30px, 8vw, 42px); font-weight: 700; margin: 14px 0 10px; text-align: center; text-shadow: 0 0 24px rgba(255,214,120,.35); }
+  .sub { text-align: center; color: #c9d4e8; line-height: 1.7; font-size: 15px; }
+  .hidden { display: none !important; }
+
+  #musicBtn {
+    position: fixed; top: calc(14px + env(safe-area-inset-top)); right: 16px; z-index: 5;
+    width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(217,196,138,.5);
+    background: rgba(10,26,51,.55); color: #e8d9a8; font-size: 19px; cursor: pointer; backdrop-filter: blur(4px);
+  }
+  #musicBtn.playing { animation: spin 6s linear infinite; box-shadow: 0 0 14px rgba(255,214,120,.45); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---- tree ---- */
+  .tree-box { position: relative; width: min(88vw, 400px); aspect-ratio: 400 / 470; margin: 6px auto 0; }
+  .tree-box.small { width: min(62vw, 270px); }
+  .tree-box svg.tree { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 18px 30px rgba(0,0,0,.45)); }
+  .star-top { position: absolute; left: 50%; top: -2%; transform: translateX(-50%); font-size: 44px; color: #ffe9a8; text-shadow: 0 0 18px #ffd76e, 0 0 44px rgba(255,200,80,.8); z-index: 3; transition: opacity .8s, filter .8s; }
+  body:not(.lit) .star-top { opacity: .45; filter: grayscale(.6); }
+  .light-dot { position: absolute; width: 7px; height: 7px; border-radius: 50%; transform: translate(-50%,-50%); z-index: 2; opacity: .18; transition: opacity .8s; }
+  body.lit .light-dot { opacity: 1; animation: twinkle 1.6s ease-in-out infinite alternate; }
+  @keyframes twinkle { from { filter: brightness(.75); } to { filter: brightness(1.5); } }
+  .ground { position: absolute; left: 50%; bottom: -3%; transform: translateX(-50%); width: 115%; height: 46px; border-radius: 50%; background: radial-gradient(50% 50% at 50% 50%, rgba(220,235,255,.34), rgba(220,235,255,0) 70%); }
+
+  .ornament {
+    position: absolute; transform: translate(-50%,-50%); z-index: 4; cursor: pointer;
+    border: none; background: none; padding: 0; animation: sway 4s ease-in-out infinite alternate; transform-origin: top center;
+  }
+  @keyframes sway { from { rotate: -2.5deg; } to { rotate: 2.5deg; } }
+  .ornament img { width: 46px; height: 46px; object-fit: cover; border-radius: 50%; border: 2px solid #e8d9a8; box-shadow: 0 0 12px rgba(255,214,120,.55), 0 4px 10px rgba(0,0,0,.4); display: block; background: #223; }
+  .ornament .bauble {
+    width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 15px; color: rgba(255,255,255,.92); border: 1px solid rgba(255,255,255,.35);
+    box-shadow: inset -6px -8px 12px rgba(0,0,0,.35), inset 4px 6px 8px rgba(255,255,255,.35), 0 4px 10px rgba(0,0,0,.4);
+  }
+  .ornament::before { content: ""; position: absolute; left: 50%; top: -9px; width: 1px; height: 9px; background: rgba(232,217,168,.7); }
+
+  /* ---- forms & buttons ---- */
+  .card { width: 100%; max-width: 420px; margin-top: 18px; background: rgba(10,26,51,.55); border: 1px solid rgba(217,196,138,.28); border-radius: 18px; padding: 18px; backdrop-filter: blur(6px); }
+  label { display: block; font-size: 13px; color: #c9d4e8; margin: 12px 0 6px; }
+  label:first-child { margin-top: 0; }
+  input[type=text], textarea {
+    width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid rgba(201,212,232,.35);
+    background: rgba(5,15,31,.65); color: #fff; font-size: 16px; outline: none; font-family: inherit;
+  }
+  input[type=text]:focus, textarea:focus { border-color: #d9c48a; box-shadow: 0 0 0 3px rgba(217,196,138,.18); }
+  textarea { resize: vertical; min-height: 84px; }
+  .btn {
+    display: block; width: 100%; padding: 14px; border: none; border-radius: 999px; cursor: pointer;
+    font-size: 16px; font-weight: 600; font-family: inherit; transition: transform .12s, filter .12s;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn-primary { background: linear-gradient(180deg, #e9c96a, #c79a2e); color: #2b1f05; box-shadow: 0 6px 20px rgba(199,154,46,.35); margin-top: 16px; }
+  .btn-ghost { background: rgba(201,212,232,.12); color: #e8eefb; border: 1px solid rgba(201,212,232,.35); margin-top: 10px; }
+  .btn-danger { background: rgba(200,60,60,.16); color: #ffb4b4; border: 1px solid rgba(255,120,120,.4); margin-top: 10px; }
+  .actions { width: 100%; max-width: 420px; margin-top: 14px; }
+  .hint { font-size: 12.5px; color: #93a5c4; text-align: center; margin-top: 12px; line-height: 1.6; }
+  .count { text-align: center; color: #d9c48a; font-size: 14px; margin-top: 4px; }
+  .owner-badge { margin-top: 8px; font-size: 12.5px; color: #ffe9a8; border: 1px solid rgba(217,196,138,.45); padding: 4px 12px; border-radius: 999px; }
+  .my-trees { margin-top: 20px; text-align: center; }
+  .my-trees a { display: inline-block; margin: 4px; padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(217,196,138,.4); color: #e8d9a8; text-decoration: none; font-size: 14px; background: rgba(10,26,51,.5); }
+  footer { margin-top: auto; padding-top: 26px; font-size: 12.5px; color: #7e90b2; }
+  footer a { color: #a9bcd9; text-decoration: none; }
+
+  #tapPrompt {
+    position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    z-index: 6; background: rgba(5,15,31,.72); border: 1px solid rgba(217,196,138,.5); color: #ffe9a8;
+    padding: 10px 18px; border-radius: 999px; font-size: 14px; white-space: nowrap; animation: pulse 1.8s ease-in-out infinite;
+    transition: opacity .6s; pointer-events: none;
+  }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 rgba(255,214,120,0); } 50% { box-shadow: 0 0 22px rgba(255,214,120,.45); } }
+  body.lit #tapPrompt { opacity: 0; }
+
+  /* ---- modal & toast ---- */
+  .modal-mask { position: fixed; inset: 0; z-index: 10; background: rgba(3,8,18,.72); display: flex; align-items: flex-end; justify-content: center; backdrop-filter: blur(3px); }
+  @media (min-width: 640px) { .modal-mask { align-items: center; } }
+  .modal { width: 100%; max-width: 440px; max-height: 92dvh; overflow-y: auto; background: #0d2142; border: 1px solid rgba(217,196,138,.35); border-radius: 22px 22px 0 0; padding: 22px 20px calc(20px + env(safe-area-inset-bottom)); }
+  @media (min-width: 640px) { .modal { border-radius: 22px; } }
+  .modal h2 { font-size: 19px; margin-bottom: 6px; text-align: center; }
+  .modal .close-x { float: right; background: none; border: none; color: #93a5c4; font-size: 22px; cursor: pointer; line-height: 1; }
+  .detail-photo { width: 100%; border-radius: 14px; margin: 10px 0; display: block; }
+  .detail-msg { font-size: 17px; line-height: 1.75; text-align: center; white-space: pre-wrap; word-break: break-word; margin: 12px 0 6px; }
+  .detail-meta { text-align: center; color: #93a5c4; font-size: 13px; }
+  .photo-pick { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+  .photo-pick img { width: 58px; height: 58px; object-fit: cover; border-radius: 12px; border: 1px solid rgba(217,196,138,.5); }
+  .photo-pick .pick-btn { flex: 1; text-align: center; padding: 13px; border-radius: 12px; border: 1px dashed rgba(201,212,232,.5); color: #c9d4e8; cursor: pointer; font-size: 15px; }
+  #toast {
+    position: fixed; left: 50%; top: calc(18px + env(safe-area-inset-top)); transform: translate(-50%, -16px); z-index: 20;
+    background: rgba(13,33,66,.95); border: 1px solid rgba(217,196,138,.55); color: #ffe9a8;
+    padding: 11px 20px; border-radius: 999px; font-size: 14.5px; opacity: 0; pointer-events: none; transition: all .3s; max-width: 92vw; text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .vis-group { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+  .vis-opt { display: flex; gap: 10px; align-items: flex-start; border: 1px solid rgba(201,212,232,.3); border-radius: 12px; padding: 11px 13px; cursor: pointer; margin: 0; }
+  .vis-opt:has(input:checked) { border-color: #d9c48a; background: rgba(217,196,138,.1); }
+  .vis-opt input { margin-top: 3px; accent-color: #d9c48a; }
+  .vis-opt b { color: #f3ecd9; font-size: 15px; }
+  .vis-opt span { display: block; color: #93a5c4; font-size: 12.5px; margin-top: 2px; }
+  .share-link { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid rgba(201,212,232,.35); background: rgba(5,15,31,.65); color: #ffe9a8; font-size: 14px; }
+  .gifts { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); font-size: 26px; z-index: 3; letter-spacing: 6px; text-shadow: 0 4px 8px rgba(0,0,0,.4); }
+  .ornament { transition: left .9s cubic-bezier(.2,.8,.3,1.2), top .9s cubic-bezier(.2,.8,.3,1.2); }
+  .row-btns { display: flex; gap: 10px; }
+  .row-btns .btn { flex: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    .ornament, #musicBtn.playing, #tapPrompt { animation: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<button id="musicBtn" aria-label="背景音乐" title="背景音乐">♪</button>
+<div id="tapPrompt">✦ 轻触屏幕 点亮这棵圣诞树 ♪</div>
+<div id="toast" role="status"></div>
+
+<div class="wrap">
+  <!-- home -->
+  <section id="homeView" class="hidden" style="display:flex;flex-direction:column;align-items:center;width:100%">
+    <div class="kicker">MERRY CHRISTMAS · <span class="year"></span></div>
+    <h1>一起装点一棵圣诞树</h1>
+    <p class="sub">种下你的圣诞树，分享给朋友们<br>他们会把照片和悄悄话挂在你的树上</p>
+    <div class="tree-box small" id="homeTree"></div>
+    <form class="card" id="plantForm">
+      <label for="ownerName">你的名字</label>
+      <input type="text" id="ownerName" maxlength="20" placeholder="你的名字，比如：Lesley" autocomplete="name" required>
+      <button class="btn btn-primary" type="submit" id="plantBtn">种下我的圣诞树 🎄</button>
+    </form>
+    <div class="my-trees hidden" id="myTrees"></div>
+  </section>
+
+  <!-- tree -->
+  <section id="treeView" class="hidden" style="display:flex;flex-direction:column;align-items:center;width:100%">
+    <div class="kicker" style="letter-spacing:.18em;text-transform:none;font-style:italic">A December to Remember</div>
+    <h1 id="treeTitle" style="font-size:clamp(24px,6.5vw,34px)"></h1>
+    <p class="count" id="treeCount"></p>
+    <div class="owner-badge hidden" id="ownerBadge">👑 你是这棵树的主人，点装饰可以摘下它</div>
+    <div class="tree-box" id="mainTree"></div>
+    <div class="actions">
+      <button class="btn btn-primary" id="hangBtn" style="margin-top:0">📷 挂上我的照片</button>
+      <div class="row-btns">
+        <button class="btn btn-ghost" id="scatterBtn">✨ 散开</button>
+        <button class="btn btn-ghost" id="shareBtn">🔗 分享</button>
+        <button class="btn btn-ghost" id="helpBtn">？ 怎么玩</button>
+      </div>
+      <button class="btn btn-ghost hidden" id="saveKeyBtn">🔑 保存钥匙（主人链接）</button>
+      <button class="btn btn-ghost" id="plantMineBtn">🌲 我也种一棵</button>
+      <button class="btn btn-danger hidden" id="deleteTreeBtn">删除这棵树</button>
+    </div>
+    <p class="hint" id="treeHint"></p>
+  </section>
+
+  <section id="notFoundView" class="hidden" style="text-align:center;padding-top:18vh">
+    <div style="font-size:52px">🎄</div>
+    <h1 style="font-size:26px">这棵树不存在</h1>
+    <p class="sub">链接可能写错了，或者这棵树已经被主人收走了。</p>
+    <div class="actions" style="margin:22px auto 0"><a href="/" style="text-decoration:none"><button class="btn btn-primary" style="margin-top:0">种下我的圣诞树 🎄</button></a></div>
+  </section>
+
+  <footer><a href="/">Santatree</a> · 一起装点一棵圣诞树</footer>
+</div>
+
+<!-- hang ornament modal -->
+<div class="modal-mask hidden" id="hangModal">
+  <div class="modal">
+    <button class="close-x" data-close aria-label="关闭">×</button>
+    <h2>挂一张照片到树上</h2>
+    <p class="hint" style="margin:0 0 14px">照片会变成树上的一颗装饰球，点开就能看到你的留言</p>
+    <form id="hangForm">
+      <label>照片 *</label>
+      <div class="photo-pick">
+        <img id="photoPreview" class="hidden" alt="照片预览">
+        <label class="pick-btn" for="photoInput" id="pickLabel">📷 选择一张照片<br><small>照片会变成树上的装饰球</small></label>
+        <input type="file" id="photoInput" accept="image/*" class="hidden">
+      </div>
+      <label for="authorName">你的昵称 *</label>
+      <input type="text" id="authorName" maxlength="20" placeholder="朋友们会看到这个名字" autocomplete="name" required>
+      <label for="messageText">留言 *</label>
+      <textarea id="messageText" maxlength="200" placeholder="写一句祝福、一个秘密，或者一句悄悄话…" required></textarea>
+      <label>谁能看到这条留言？</label>
+      <div class="vis-group">
+        <label class="vis-opt"><input type="radio" name="visibility" value="whisper" checked>
+          <span style="margin:0"><b>悄悄话</b><span>只有树的主人能看到这条留言</span></span></label>
+        <label class="vis-opt"><input type="radio" name="visibility" value="christmas">
+          <span style="margin:0"><b>留到圣诞</b><span>12 月 25 日 0 点解锁，之前谁都看不到</span></span></label>
+        <label class="vis-opt"><input type="radio" name="visibility" value="public">
+          <span style="margin:0"><b>公开</b><span>所有打开这棵树的人都能看到</span></span></label>
+      </div>
+      <button class="btn btn-primary" type="submit" id="hangSubmit">挂上去</button>
+      <button class="btn btn-ghost" type="button" data-close>取消</button>
+    </form>
+  </div>
+</div>
+
+<!-- share modal -->
+<div class="modal-mask hidden" id="shareModal">
+  <div class="modal">
+    <button class="close-x" data-close aria-label="关闭">×</button>
+    <h2>分享这棵树</h2>
+    <p class="hint" style="margin:0 0 14px">把链接发给朋友，让他们把照片和悄悄话挂上你的树</p>
+    <input class="share-link" id="shareLinkInput" readonly>
+    <button class="btn btn-primary" id="copyLinkBtn">复制链接</button>
+    <button class="btn btn-ghost" id="copyInviteBtn">复制邀请文案</button>
+    <div id="ownerKeyBox" class="hidden">
+      <p class="hint" style="margin-top:18px">🔑 主人钥匙链接：换手机/浏览器时用它打开，就能恢复主人身份（摘装饰、看悄悄话）。<b>不要发给别人。</b></p>
+      <input class="share-link" id="ownerLinkInput" readonly style="margin-top:8px">
+      <button class="btn btn-ghost" id="copyKeyBtn">复制主人钥匙链接</button>
+    </div>
+  </div>
+</div>
+
+<!-- help modal -->
+<div class="modal-mask hidden" id="helpModal">
+  <div class="modal">
+    <button class="close-x" data-close aria-label="关闭">×</button>
+    <h2>怎么玩 🎄</h2>
+    <p class="detail-msg" style="font-size:15px;text-align:left">
+      1. 种下你的圣诞树，把链接分享给朋友<br>
+      2. 朋友点「挂上我的照片」，照片会变成树上的装饰球<br>
+      3. 留言可以选悄悄话（只有主人能看）、留到圣诞（12.25 解锁）或公开<br>
+      4. 点树上的装饰球，打开看照片和留言<br>
+      5. 主人记得保存钥匙链接，换设备靠它恢复身份
+    </p>
+  </div>
+</div>
+
+<!-- ornament detail modal -->
+<div class="modal-mask hidden" id="detailModal">
+  <div class="modal">
+    <button class="close-x" data-close aria-label="关闭">×</button>
+    <img class="detail-photo hidden" id="detailPhoto" alt="朋友挂的照片">
+    <p class="detail-msg" id="detailMsg"></p>
+    <p class="detail-meta" id="detailMeta"></p>
+    <button class="btn btn-danger hidden" id="deleteOrnBtn">摘下这个装饰</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const BAUBLE_COLORS = ["#c0392b", "#d4a017", "#2471a3", "#7d3c98", "#ca6f1e", "#148f77"];
+const LIGHT_COLORS = ["#ffd76e", "#ff8a7a", "#8ad0ff", "#b8ffb0", "#ffb3e2", "#fff3b0"];
+document.querySelectorAll(".year").forEach(el => el.textContent = new Date().getFullYear());
+
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* ---------- background: stars + snow ---------- */
+(function bg() {
+  const cv = $("#bg"), ctx = cv.getContext("2d");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let stars = [], flakes = [], W, H;
+  function resize() {
+    W = cv.width = innerWidth * devicePixelRatio;
+    H = cv.height = innerHeight * devicePixelRatio;
+    stars = Array.from({length: 140}, () => ({x: Math.random()*W, y: Math.random()*H*.85, r: (Math.random()*1.3+.4)*devicePixelRatio, p: Math.random()*Math.PI*2}));
+    flakes = Array.from({length: Math.min(130, innerWidth/6)}, () => ({x: Math.random()*W, y: Math.random()*H, r: (Math.random()*2.2+.8)*devicePixelRatio, s: (Math.random()*.55+.25)*devicePixelRatio, drift: Math.random()*Math.PI*2}));
+  }
+  resize(); addEventListener("resize", resize);
+  function frame(t) {
+    ctx.clearRect(0, 0, W, H);
+    for (const s of stars) {
+      ctx.globalAlpha = .35 + .55 * (0.5 + 0.5 * Math.sin(t/900 + s.p));
+      ctx.fillStyle = "#ffeec2";
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = "#ffffff";
+    for (const f of flakes) {
+      ctx.globalAlpha = .85;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
+      if (!reduced) {
+        f.y += f.s; f.x += Math.sin(t/1400 + f.drift) * .35 * devicePixelRatio;
+        if (f.y > H + 6) { f.y = -6; f.x = Math.random()*W; }
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (!reduced) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+/* ---------- tree drawing ---------- */
+function treeSVG() {
+  return `<svg class="tree" viewBox="0 0 400 470" aria-hidden="true">
+    <defs>
+      <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e7d4f"/><stop offset="1" stop-color="#175c36"/></linearGradient>
+      <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35915c"/><stop offset="1" stop-color="#1c6b3e"/></linearGradient>
+      <linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3ea368"/><stop offset="1" stop-color="#227848"/></linearGradient>
+    </defs>
+    <rect x="186" y="408" width="28" height="42" rx="4" fill="#6b4423"/>
+    <path d="M200 30 L292 215 Q200 248 108 215 Z" fill="url(#g3)"/>
+    <path d="M200 130 L330 330 Q200 368 70 330 Z" fill="url(#g2)"/>
+    <path d="M200 235 L362 440 Q200 478 38 440 Z" fill="url(#g1)"/>
+    <path d="M128 205 Q200 238 272 205" stroke="#e8c96a" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>
+    <path d="M96 318 Q200 356 304 318" stroke="#e8c96a" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>
+    <path d="M70 428 Q200 466 330 428" stroke="#e8c96a" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>
+  </svg>`;
+}
+function buildTree(box) {
+  box.innerHTML = `<div class="ground"></div>${treeSVG()}<div class="star-top">★</div><div class="gifts">🎁🎁</div>`;
+  // string lights scattered inside the tree triangle
+  let seed = 42;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  for (let i = 0; i < 46; i++) {
+    const y = 13 + rnd() * 78;
+    const half = 5 + (y - 10) * 0.40;
+    const x = 50 + (rnd() * 2 - 1) * half;
+    const d = document.createElement("span");
+    d.className = "light-dot";
+    const c = LIGHT_COLORS[i % LIGHT_COLORS.length];
+    d.style.cssText = `left:${x}%;top:${y}%;background:${c};box-shadow:0 0 9px 2px ${c};animation-delay:${(rnd()*1.6).toFixed(2)}s`;
+    box.appendChild(d);
+  }
+}
+buildTree($("#homeTree"));
+buildTree($("#mainTree"));
+
+/* ---------- music: Jingle Bells via WebAudio ---------- */
+const Music = (() => {
+  let ctx = null, timer = null, playing = false;
+  const N = {C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392,A4:440,B4:493.88,C5:523.25,D5:587.33,E5:659.25,G5:783.99};
+  // [note, beats]
+  const SONG = [
+    ["E4",1],["E4",1],["E4",2],["E4",1],["E4",1],["E4",2],["E4",1],["G4",1],["C4",1.5],["D4",.5],["E4",4],
+    ["F4",1],["F4",1],["F4",1.5],["F4",.5],["F4",1],["E4",1],["E4",.5],["E4",.5],["E4",1],["D4",1],["D4",1],["E4",1],["D4",2],["G4",2],
+    ["E4",1],["E4",1],["E4",2],["E4",1],["E4",1],["E4",2],["E4",1],["G4",1],["C4",1.5],["D4",.5],["E4",4],
+    ["F4",1],["F4",1],["F4",1.5],["F4",.5],["F4",1],["E4",1],["E4",.5],["E4",.5],["G4",1],["G4",1],["F4",1],["D4",1],["C4",4],[null,2]
+  ];
+  const BEAT = 0.42;
+  function note(freq, at, dur) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "triangle"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(.16, at + .02);
+    g.gain.exponentialRampToValueAtTime(.0001, at + Math.max(dur, .5));
+    o.connect(g).connect(ctx.destination);
+    o.start(at); o.stop(at + Math.max(dur, .5) + .05);
+    // soft bell overtone
+    const o2 = ctx.createOscillator(), g2 = ctx.createGain();
+    o2.type = "sine"; o2.frequency.value = freq * 3;
+    g2.gain.setValueAtTime(.035, at);
+    g2.gain.exponentialRampToValueAtTime(.0001, at + .6);
+    o2.connect(g2).connect(ctx.destination);
+    o2.start(at); o2.stop(at + .65);
+  }
+  function playLoop() {
+    if (!playing) return;
+    let at = ctx.currentTime + .06;
+    for (const [n, beats] of SONG) {
+      if (n) note(N[n], at, beats * BEAT);
+      at += beats * BEAT;
+    }
+    timer = setTimeout(playLoop, (at - ctx.currentTime) * 1000);
+  }
+  return {
+    get playing() { return playing; },
+    start() {
+      if (playing) return;
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === "suspended") ctx.resume();
+      playing = true;
+      $("#musicBtn").classList.add("playing");
+      playLoop();
+    },
+    stop() {
+      playing = false;
+      clearTimeout(timer);
+      $("#musicBtn").classList.remove("playing");
+      if (ctx) ctx.suspend();
+    }
+  };
+})();
+$("#musicBtn").addEventListener("click", e => {
+  e.stopPropagation();
+  document.body.classList.add("lit");
+  Music.playing ? Music.stop() : Music.start();
+});
+addEventListener("pointerdown", function lightOnce(e) {
+  if (document.body.classList.contains("lit")) return;
+  document.body.classList.add("lit");
+  if (e.target.id !== "musicBtn") Music.start();
+}, {capture: true});
+
+/* ---------- storage ---------- */
+const store = {
+  get myTrees() { try { return JSON.parse(localStorage.getItem("santatree_my") || "[]"); } catch { return []; } },
+  addMyTree(id, name) {
+    const list = this.myTrees.filter(t => t.id !== id);
+    list.unshift({id, name});
+    localStorage.setItem("santatree_my", JSON.stringify(list.slice(0, 20)));
+  },
+  removeMyTree(id) {
+    localStorage.setItem("santatree_my", JSON.stringify(this.myTrees.filter(t => t.id !== id)));
+    localStorage.removeItem("santatree_owner_" + id);
+  },
+  ownerToken(id) { return localStorage.getItem("santatree_owner_" + id) || ""; },
+  setOwnerToken(id, token) { localStorage.setItem("santatree_owner_" + id, token); },
+};
+
+/* ---------- modals ---------- */
+function openModal(id) { $(id).classList.remove("hidden"); }
+function closeModals() { document.querySelectorAll(".modal-mask").forEach(m => m.classList.add("hidden")); }
+document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeModals));
+document.querySelectorAll(".modal-mask").forEach(m => m.addEventListener("click", e => { if (e.target === m) closeModals(); }));
+
+/* ---------- home ---------- */
+function showHome() {
+  $("#homeView").classList.remove("hidden");
+  const mine = store.myTrees;
+  if (mine.length) {
+    const box = $("#myTrees");
+    box.classList.remove("hidden");
+    box.innerHTML = `<div class="hint" style="margin-bottom:6px">我种下的树</div>` +
+      mine.map(t => `<a href="/t/${esc(t.id)}">🎄 ${esc(t.name)} 的圣诞树</a>`).join("");
+  }
+}
+$("#plantForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("#ownerName").value.trim();
+  if (!name) return;
+  const btn = $("#plantBtn");
+  btn.disabled = true; btn.textContent = "正在种下…";
+  try {
+    const resp = await fetch("/api/trees", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({name})
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || "种树失败");
+    store.setOwnerToken(data.id, data.ownerToken);
+    store.addMyTree(data.id, data.name);
+    location.href = data.sharePath + "?new=1";
+  } catch (err) {
+    toast(err.message);
+    btn.disabled = false; btn.textContent = "种下我的圣诞树 🎄";
+  }
+});
+
+/* ---------- tree page ---------- */
+let currentTree = null;
+async function loadTree(id) {
+  const headers = {};
+  const token = store.ownerToken(id);
+  if (token) headers["X-Owner-Token"] = token;
+  const resp = await fetch("/api/trees/" + encodeURIComponent(id), {headers});
+  if (resp.status === 404) { $("#notFoundView").classList.remove("hidden"); return; }
+  if (!resp.ok) { toast("加载失败，刷新试试"); return; }
+  currentTree = await resp.json();
+  renderTree();
+  $("#treeView").classList.remove("hidden");
+  if (new URLSearchParams(location.search).get("new")) {
+    toast("🎄 树种好啦！把链接发给朋友，让他们来挂照片吧");
+    history.replaceState(null, "", location.pathname);
+  }
+}
+function renderTree() {
+  const t = currentTree;
+  document.title = `${t.name}的圣诞树 🎄 快来挂上你的照片`;
+  $("#treeTitle").textContent = `${t.name} 的圣诞树`;
+  const n = t.ornaments.length;
+  $("#treeCount").textContent = n ? `已经挂上了 ${n} 张照片 ✨` : "还没有照片 · 快邀请朋友来装点吧";
+  $("#ownerBadge").classList.toggle("hidden", !t.isOwner);
+  $("#deleteTreeBtn").classList.toggle("hidden", !t.isOwner);
+  $("#saveKeyBtn").classList.toggle("hidden", !t.isOwner);
+  $("#treeHint").textContent = t.isOwner
+    ? "把链接发给朋友，他们就能把照片和悄悄话挂上来。点装饰球可以打开看。"
+    : `点「挂上我的照片」给 ${t.name} 挂上照片和悄悄话，点树上的装饰球可以打开看。`;
+  const box = $("#mainTree");
+  box.querySelectorAll(".ornament").forEach(el => el.remove());
+  for (const o of t.ornaments) {
+    const b = document.createElement("button");
+    b.className = "ornament";
+    b.style.left = o.x + "%"; b.style.top = o.y + "%";
+    b.dataset.x = o.x; b.dataset.y = o.y;
+    b.style.animationDelay = (Math.random() * 3).toFixed(2) + "s";
+    b.setAttribute("aria-label", o.author + " 的装饰");
+    b.innerHTML = o.photo
+      ? `<img src="${esc(o.photo)}" alt="" loading="lazy">`
+      : `<span class="bauble" style="background:radial-gradient(circle at 32% 28%, ${BAUBLE_COLORS[o.color % 6]}cc, ${BAUBLE_COLORS[o.color % 6]})">✉</span>`;
+    b.addEventListener("click", () => showOrnament(o));
+    box.appendChild(b);
+  }
+}
+function showOrnament(o) {
+  const img = $("#detailPhoto");
+  if (o.photo) { img.src = o.photo; img.classList.remove("hidden"); }
+  else img.classList.add("hidden");
+  let msg = o.message || "";
+  if (o.locked) {
+    msg = o.visibility === "christmas"
+      ? "🔒 这条留言留到了圣诞，12 月 25 日 0 点解锁"
+      : "🤫 这是一句悄悄话，只有树的主人能看到";
+  }
+  $("#detailMsg").textContent = msg;
+  $("#detailMsg").classList.toggle("hidden", !msg);
+  const when = new Date(o.createdAt).toLocaleString("zh-CN", {month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"});
+  $("#detailMeta").textContent = `— ${o.author} · ${when}`;
+  const del = $("#deleteOrnBtn");
+  del.classList.toggle("hidden", !currentTree.isOwner);
+  del.onclick = async () => {
+    if (!confirm("摘下这个装饰吗？照片和悄悄话会一起删掉。")) return;
+    const resp = await fetch(`/api/trees/${currentTree.id}/ornaments/${o.id}`, {
+      method: "DELETE", headers: {"X-Owner-Token": store.ownerToken(currentTree.id)}
+    });
+    if (resp.ok) { closeModals(); toast("已摘下"); loadTree(currentTree.id); }
+    else toast("删除失败");
+  };
+  openModal("#detailModal");
+}
+
+$("#hangBtn").addEventListener("click", () => {
+  $("#authorName").value = localStorage.getItem("santatree_author") || "";
+  openModal("#hangModal");
+});
+$("#plantMineBtn").addEventListener("click", () => location.href = "/");
+function shareURL() { return location.origin + "/t/" + currentTree.id; }
+function ownerURL() { return shareURL() + "?key=" + store.ownerToken(currentTree.id); }
+async function copyText(text, okMsg) {
+  try { await navigator.clipboard.writeText(text); toast(okMsg); }
+  catch { prompt("复制这个链接：", text); }
+}
+$("#shareBtn").addEventListener("click", () => {
+  $("#shareLinkInput").value = shareURL();
+  $("#ownerKeyBox").classList.toggle("hidden", !currentTree.isOwner);
+  if (currentTree.isOwner) $("#ownerLinkInput").value = ownerURL();
+  openModal("#shareModal");
+});
+$("#saveKeyBtn").addEventListener("click", () => {
+  $("#shareLinkInput").value = shareURL();
+  $("#ownerKeyBox").classList.remove("hidden");
+  $("#ownerLinkInput").value = ownerURL();
+  openModal("#shareModal");
+});
+$("#copyLinkBtn").addEventListener("click", () => copyText(shareURL(), "🔗 链接已复制"));
+$("#copyInviteBtn").addEventListener("click", () =>
+  copyText(`🎄 来给 ${currentTree.name} 的圣诞树挂上照片和悄悄话吧 ${shareURL()}`, "📋 邀请文案已复制"));
+$("#copyKeyBtn").addEventListener("click", () => copyText(ownerURL(), "🔑 主人钥匙链接已复制，别发给别人"));
+$("#helpBtn").addEventListener("click", () => openModal("#helpModal"));
+let scattered = false;
+$("#scatterBtn").addEventListener("click", () => {
+  scattered = !scattered;
+  $("#scatterBtn").textContent = scattered ? "🎄 收拢" : "✨ 散开";
+  document.querySelectorAll("#mainTree .ornament").forEach((el, i) => {
+    if (scattered) {
+      const angle = (i / Math.max(1, currentTree.ornaments.length)) * Math.PI * 2;
+      el.style.left = (50 + Math.cos(angle) * 44) + "%";
+      el.style.top = (52 + Math.sin(angle) * 44) + "%";
+    } else {
+      el.style.left = el.dataset.x + "%";
+      el.style.top = el.dataset.y + "%";
+    }
+  });
+});
+$("#deleteTreeBtn").addEventListener("click", async () => {
+  if (!confirm("删除这棵树吗？上面的照片和悄悄话会全部删掉，链接也会失效。")) return;
+  const resp = await fetch("/api/trees/" + currentTree.id, {
+    method: "DELETE", headers: {"X-Owner-Token": store.ownerToken(currentTree.id)}
+  });
+  if (resp.ok) { store.removeMyTree(currentTree.id); toast("已删除"); location.href = "/"; }
+  else toast("删除失败");
+});
+
+/* photo pick + client-side downscale (also strips EXIF) */
+let photoBlob = null;
+$("#photoInput").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    photoBlob = await downscalePhoto(file, 1280);
+    const img = $("#photoPreview");
+    img.src = URL.createObjectURL(photoBlob);
+    img.classList.remove("hidden");
+    $("#pickLabel").textContent = "📷 换一张照片";
+  } catch {
+    toast("这张照片读不出来，换一张试试");
+  }
+});
+async function downscalePhoto(file, maxDim) {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
+  // always re-encode: caps size and strips EXIF/location metadata
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(bmp.width * scale);
+  cv.height = Math.round(bmp.height * scale);
+  cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+  return new Promise((resolve, reject) =>
+    cv.toBlob(b => b ? resolve(b) : reject(new Error("encode")), "image/jpeg", .85));
+}
+
+$("#hangForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const author = $("#authorName").value.trim();
+  const message = $("#messageText").value.trim();
+  if (!photoBlob) { toast("先选一张照片吧 📷"); return; }
+  if (!author) { toast("先写下你的昵称"); return; }
+  if (!message) { toast("留一句话吧"); return; }
+  const btn = $("#hangSubmit");
+  btn.disabled = true; btn.textContent = "正在挂上去…";
+  try {
+    const fd = new FormData();
+    fd.append("author", author);
+    fd.append("message", message);
+    fd.append("visibility", document.querySelector('input[name=visibility]:checked').value);
+    fd.append("photo", photoBlob, "photo.jpg");
+    const resp = await fetch(`/api/trees/${currentTree.id}/ornaments`, {method: "POST", body: fd});
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || "挂载失败");
+    localStorage.setItem("santatree_author", author);
+    photoBlob = null;
+    $("#photoPreview").classList.add("hidden");
+    $("#pickLabel").innerHTML = "📷 选择一张照片<br><small>照片会变成树上的装饰球</small>";
+    $("#messageText").value = "";
+    $("#photoInput").value = "";
+    closeModals();
+    toast("✨ 挂好啦！");
+    loadTree(currentTree.id);
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = "挂上去";
+  }
+});
+
+/* ---------- route ---------- */
+const m = location.pathname.match(/^\/t\/([A-Za-z0-9]+)$/);
+if (m) {
+  const key = new URLSearchParams(location.search).get("key");
+  if (key) {
+    store.setOwnerToken(m[1], key);
+    history.replaceState(null, "", location.pathname);
+    toast("🔑 主人身份已恢复");
+  }
+  loadTree(m[1]);
+} else showHome();
+</script>
+</body>
+</html>

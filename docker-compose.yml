@@ -1,0 +1,13 @@
+services:
+  santatree:
+    build: .
+    container_name: santatree
+    restart: unless-stopped
+    ports:
+      # 只绑本机，前面挂 Nginx/OpenResty/Caddy 反代 + HTTPS
+      - "127.0.0.1:8080:8080"
+    environment:
+      # 经反代时设为 1，限流才按真实访客 IP 算
+      TRUST_PROXY: "1"
+    volumes:
+      - ./data:/data
